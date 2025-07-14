@@ -28,6 +28,11 @@ int mod(int x, int y)
 	return x % y;
 }
 
+int sqrt(int x)
+{
+	return div(x,x);
+}
+
 int power_two(int x)
 {
 	return power(x, 2);
