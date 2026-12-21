@@ -103,3 +103,23 @@ clean:
 .PRECIOUS: $(PATHD)%.d
 .PRECIOUS: $(PATHO)%.o
 .PRECIOUS: $(PATHR)%.txt
+
+SANITIZE=-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+TEST_CFLAGS=$(CFLAGS) -std=c11 -Wall -Wextra -g
+TEST_NAMES=$(patsubst $(PATHT)%.c,%,$(SRCT))
+SAN_TESTS=$(patsubst %,$(PATHB)san_%.$(TARGET_EXTENSION),$(TEST_NAMES))
+VG_TESTS=$(patsubst %,$(PATHB)vg_%.$(TARGET_EXTENSION),$(TEST_NAMES))
+
+.PHONY: sanitize valgrind
+
+sanitize: $(SAN_TESTS)
+	@for t in $(SAN_TESTS); do ./$$t || exit 1; done
+
+valgrind: $(VG_TESTS)
+	@for t in $(VG_TESTS); do valgrind --leak-check=full --error-exitcode=1 ./$$t || exit 1; done
+
+$(PATHB)san_Test%.$(TARGET_EXTENSION): $(PATHT)Test%.c $(PATHS)%.c $(PATHU)unity.c | $(PATHB)
+	$(LINK) $(TEST_CFLAGS) $(SANITIZE) $^ -o $@
+
+$(PATHB)vg_Test%.$(TARGET_EXTENSION): $(PATHT)Test%.c $(PATHS)%.c $(PATHU)unity.c | $(PATHB)
+	$(LINK) $(TEST_CFLAGS) $^ -o $@
